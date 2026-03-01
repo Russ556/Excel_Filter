@@ -1,0 +1,5 @@
+{
+  "name": "JobFilter Pro",
+  "description": "An intelligent job posting filtering tool. Upload your job search results (Excel/CSV) and filter them instantly using 'Include' and 'Exclude' keywords to find the perfect match.",
+  "requestFramePermissions": []
+}

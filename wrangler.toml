@@ -1,0 +1,9 @@
+name = "jobfilter-pro"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-03-01"
+
+[env.production]
+# Add any production environment variables here
+
+[env.preview]
+# Add any preview environment variables here
