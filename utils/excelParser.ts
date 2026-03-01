@@ -1,6 +1,33 @@
 import * as XLSX from 'xlsx';
 import { ParseResult, JobRow } from '../types';
 
+const normalizeText = (value: string): string =>
+  value
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const matchesKeyword = (target: string, keyword: string): boolean => {
+  const normalizedKeyword = normalizeText(keyword);
+  if (!normalizedKeyword) return false;
+
+  // For alphanumeric keywords like "AI", match token-like occurrences only.
+  // This matches "AI", "AI 시스템", "AI시스템" but excludes "A.I".
+  if (/^[a-z0-9]+$/i.test(normalizedKeyword)) {
+    const pattern = new RegExp(
+      `(^|[^a-z0-9])${escapeRegExp(normalizedKeyword)}(?=$|[^a-z0-9])`,
+      'i'
+    );
+    return pattern.test(target);
+  }
+
+  return target.includes(normalizedKeyword);
+};
+
 export const parseFile = async (file: File): Promise<ParseResult> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -54,20 +81,20 @@ export const filterJobs = (
 
   return jobs.filter((job) => {
     // Flatten job values to a single string for searching
-    const jobString = Object.values(job).join(' ').toLowerCase();
+    const jobString = normalizeText(Object.values(job).join(' '));
 
     // 1. Check Exclusion (Must NOT contain any exclude keywords)
     // Logic: If ANY exclude keyword is present, discard.
-    const hasExclude = excludeKeywords.some((keyword) => 
-      jobString.includes(keyword.toLowerCase())
+    const hasExclude = excludeKeywords.some((keyword) =>
+      matchesKeyword(jobString, keyword)
     );
     if (hasExclude) return false;
 
     // 2. Check Inclusion (Must contain AT LEAST ONE include keyword if any exist)
     // Logic: If include keywords exist, at least one must be present.
     if (includeKeywords.length > 0) {
-      const hasInclude = includeKeywords.some((keyword) => 
-        jobString.includes(keyword.toLowerCase())
+      const hasInclude = includeKeywords.some((keyword) =>
+        matchesKeyword(jobString, keyword)
       );
       if (!hasInclude) return false;
     }
